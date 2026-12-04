@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start something that moves · WMU EcoCAR PIT</title>
+<style>
+:root{
+  --bg:#fff6ea;--bg2:#ffecd6;--card:#ffffff;--card2:#fff2e2;--line:#f1d8b8;--text:#1f1147;--muted:#63557f;
+  --lane:#ffc21a;--yellow:#c2410c;--sign:#4a1fd6;--purple:#5b2bff;--pink:#e11d74;--orange:#ff6a3d;--teal:#008f7a;--blue:#1667d9;--red:#d92d20;
+  --shadow:0 18px 44px rgba(91,43,255,.16);--head:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#150a33;--bg2:#1c0f42;--card:#22134f;--card2:#2c1a63;--line:#46328f;--text:#fff6ea;--muted:#bcb0dc;
+  --yellow:#ffc21a;--sign:#6b3cff;--purple:#b79cff;--pink:#ff6aa9;--orange:#ff8a5c;--teal:#2ee6c5;--blue:#6db6ff;--red:#ff6b5e;--shadow:0 22px 50px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:hidden}
+h1,h2,h3,h4{font-family:var(--head);margin:0;line-height:1.08}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--purple)}
+:focus-visible{outline:3px solid var(--lane);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+#beam{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,color-mix(in srgb,var(--lane) 9%,transparent),transparent 62%);opacity:0;transition:opacity .4s}
+#bar{position:fixed;top:0;left:0;height:4px;width:0;z-index:70;background:repeating-linear-gradient(90deg,var(--lane) 0 18px,transparent 18px 30px)}
+
+nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.logo{font-family:var(--head);font-weight:700;font-size:18px;letter-spacing:.06em;display:flex;gap:9px;align-items:center;white-space:nowrap}
+.logo i{width:24px;height:14px;transform:skewX(-22deg);background:linear-gradient(90deg,var(--purple) 0 26%,transparent 26% 37%,var(--pink) 37% 63%,transparent 63% 74%,var(--lane) 74%)}
+.ver{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--muted)}
+.links{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px;white-space:nowrap}
+.links a:hover,.links a.on{color:var(--text);background:var(--card2)}
+.hl{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+
+/* hero */
+header{position:relative;min-height:80vh;overflow:hidden}
+#road{position:absolute;inset:0;width:100%;height:100%}
+header:after{content:"";position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(transparent,var(--bg))}
+.hero{position:relative;z-index:2;padding:54px 0 0;max-width:780px}
+.kick{font-family:var(--head);letter-spacing:.2em;font-size:13px;color:var(--yellow);text-transform:uppercase}
+h1{font-size:clamp(46px,8.6vw,112px);font-weight:700;letter-spacing:-.02em;text-transform:uppercase;margin:10px 0 14px}
+h1 em{font-style:normal;color:var(--lane);-webkit-text-stroke:0;text-shadow:0 0 34px color-mix(in srgb,var(--lane) 55%,transparent)}
+.lede{font-size:clamp(16px,1.9vw,20px);max-width:620px;color:var(--text);opacity:.9}
+.hint{margin-top:16px;font-size:13px;color:var(--muted)}
+
+/* instrument cluster */
+.cluster{position:relative;z-index:3;margin-top:-110px;display:grid;grid-template-columns:auto auto 1fr;gap:18px;align-items:stretch;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:26px 26px 60px 60px;padding:18px 26px 22px;box-shadow:var(--shadow)}
+.g{width:176px;text-align:center}
+.g svg{width:100%;display:block}
+.g small{font-family:var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-size:12px}
+.needle{transform-origin:90px 90px;transition:transform 1.4s cubic-bezier(.3,1.5,.5,1)}
+.arc{transition:stroke-dashoffset 1.2s}
+.exit{background:var(--sign);color:#fff;border-radius:14px;border:3px solid #fff;outline:3px solid var(--sign);margin:8px;padding:14px 20px;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;font-family:var(--head);transition:transform .25s;min-width:0}
+.exit:hover{transform:scale(1.02) rotate(-.4deg)}
+.exit span{font-size:12px;letter-spacing:.2em;opacity:.85}
+.exit b{font-size:clamp(22px,3vw,34px);line-height:1.05}
+.exit i{font-style:normal;font-size:14px;opacity:.92}
+.exit u{text-decoration:none;position:absolute}
+
+section{padding:70px 0;position:relative;z-index:2}
+.eye{font-family:var(--head);color:var(--yellow);letter-spacing:.2em;font-size:13px;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.eye:before{content:"";width:34px;height:4px;background:repeating-linear-gradient(90deg,var(--lane) 0 10px,transparent 10px 16px)}
+h2{font-size:clamp(30px,4.4vw,52px);font-weight:700;text-transform:uppercase;margin:8px 0 8px}
+.sub{color:var(--muted);max-width:700px;margin:0 0 26px}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+/* kanban */
+.kan{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;min-height:190px;transition:.2s;border-top:5px solid var(--c)}
+.col.over{background:var(--card2);transform:scale(1.015);box-shadow:0 0 0 2px var(--c)}
+.col h3{display:flex;align-items:center;gap:8px;font-size:19px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.col h3 b{margin-left:auto;background:var(--c);color:#0c0d10;border-radius:99px;min-width:28px;text-align:center;padding:1px 8px;font-size:15px}
+.col>small{color:var(--muted);display:block;margin-bottom:12px}
+.kc{display:flex;align-items:center;gap:9px;background:var(--card2);border:1px solid var(--line);border-left:5px solid var(--p);border-radius:12px;padding:9px 8px 9px 11px;margin-bottom:8px;cursor:grab;transition:transform .2s,box-shadow .2s;animation:drop .35s}
+@keyframes drop{from{opacity:0;transform:translateY(-10px) scale(.96)}}
+.kc:hover{transform:translateX(3px);box-shadow:var(--shadow)}
+.kc.drag{opacity:.35}
+.kc .m{flex:1;min-width:0;background:none;border:0;text-align:left;padding:0}
+.kc .m b{display:block;font-family:var(--head);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc .m small{color:var(--muted);font-size:12px}
+.mv{border:1px solid var(--line);background:var(--card);border-radius:8px;width:28px;height:28px;padding:0;flex:none}
+.mv:disabled{opacity:.25;cursor:default}
+.mini{height:4px;border-radius:4px;background:var(--line);margin-top:5px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--teal);transition:width .5s}
+.colempty{color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;position:relative;overflow:hidden;transition:transform .3s}
+.step:hover{transform:translateY(-6px) rotate(-.5deg)}
+.step .mile{display:inline-block;background:var(--sign);color:#fff;font-family:var(--head);border-radius:6px;padding:2px 9px;font-size:13px;letter-spacing:.1em;border:2px solid #fff;outline:2px solid var(--sign);margin-bottom:12px}
+.step h3{font-size:22px;margin-bottom:6px;text-transform:uppercase}
+.step p{margin:0;color:var(--muted);font-size:15px}
+
+/* journey */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow)}
+.mapscroll{overflow-x:auto}
+#map{min-width:760px;width:100%;display:block}
+.stop{cursor:pointer}
+.stop circle{fill:var(--card2);stroke:var(--line);stroke-width:3;transition:.3s}
+.stop:hover circle,.stop.on circle{stroke:var(--lane);fill:var(--card)}
+.stop.on circle{stroke-width:5}
+.stop text{fill:var(--text);font-family:var(--head);font-size:15px;text-anchor:middle}
+.stop .sm{fill:var(--muted);font-size:12px}
+.ay{margin-top:8px;border:1px dashed var(--teal);color:var(--teal);border-radius:10px;padding:9px 14px;font-size:14px;background:none;width:100%;text-align:left}
+.ay:hover{background:color-mix(in srgb,var(--teal) 10%,transparent)}
+.det{margin-top:16px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;animation:drop .4s}
+.det h3{font-size:24px;text-transform:uppercase}
+.det p{margin:4px 0 0;color:var(--muted);max-width:640px}
+.det>div{flex:1;min-width:260px}
+
+.chip{display:inline-flex;align-items:center;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;border:1px solid var(--p,var(--line));color:var(--p,var(--muted));font-family:var(--head);letter-spacing:.06em}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-family:var(--head);font-size:16px;letter-spacing:.05em;text-transform:uppercase;background:var(--lane);color:#16130a;transition:transform .2s;text-decoration:none;display:inline-block}
+.btn:hover{transform:translateY(-2px) scale(1.03)}
+.btn.o{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+
+/* tiles */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:7px 13px;border-radius:8px;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--lane);color:#16130a;font-weight:700}
+#q{flex:1;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;height:206px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:transform .18s,border-color .25s,box-shadow .25s}
+.tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--p)}
+.tile:hover{border-color:var(--p);box-shadow:var(--shadow)}
+.tile .ico{position:absolute;right:-8px;bottom:-16px;font-size:92px;opacity:.09;transition:.4s;pointer-events:none}
+.tile:hover .ico{opacity:.2;transform:rotate(-10deg) scale(1.1)}
+.tile .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tile h3{font-size:23px;text-transform:uppercase;margin:10px 0 5px}
+.tile p{margin:0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .ft{margin-top:auto;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.st{font-weight:700;font-size:12px}
+.st[data-s="0"]{color:var(--muted)}.st[data-s="1"]{color:var(--blue)}.st[data-s="2"]{color:var(--teal)}
+.empty{grid-column:1/-1;color:var(--muted);text-align:center;padding:30px}
+
+/* drawer */
+#veil{position:fixed;inset:0;background:rgba(4,5,8,.6);z-index:80;opacity:0;pointer-events:none;transition:.3s}
+#veil.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--bg2);border-left:1px solid var(--line);z-index:81;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.9,.2,1);overflow-y:auto;padding:22px 24px 40px}
+#drawer.on{transform:none}
+#drawer h3{font-size:28px;text-transform:uppercase;margin:12px 40px 8px 0}
+#drawer h4{margin:20px 0 8px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--yellow)}
+#drawer p{color:var(--muted);margin:0 0 8px}
+.x{position:absolute;right:16px;top:16px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0}
+.spec dt{color:var(--muted)}.spec dd{margin:0;word-break:break-word}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;padding:5px 0;cursor:pointer}
+.chk input{appearance:none;flex:none;width:20px;height:20px;border:2px solid var(--line);border-radius:6px;margin:1px 0 0;display:grid;place-items:center;cursor:pointer;transition:.2s}
+.chk input:checked{background:var(--teal);border-color:var(--teal)}
+.chk input:checked:after{content:"✓";color:#06231e;font-size:13px;font-weight:900}
+.chk input:checked+span{color:var(--muted);text-decoration:line-through}
+.note{font-size:13.5px;color:var(--muted);border-left:3px solid var(--lane);padding-left:10px;margin-top:14px}
+#drawer ul{margin:0;padding-left:18px;font-size:14.5px}
+
+/* play */
+.play{display:grid;grid-template-columns:1fr 1.25fr;gap:18px}
+.game{display:flex;flex-direction:column;min-height:400px}
+.qcard{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:18px;display:grid;place-items:center;padding:24px;text-align:center;font-family:var(--head);font-size:clamp(20px,2.4vw,27px);margin:14px 0;transition:transform .45s,opacity .45s,background .3s}
+.qcard.l{transform:translateX(-120%) rotate(-14deg);opacity:0}.qcard.r{transform:translateX(120%) rotate(14deg);opacity:0}
+.qcard.ok{background:color-mix(in srgb,var(--teal) 22%,var(--card2))}.qcard.no{background:color-mix(in srgb,var(--red) 22%,var(--card2))}
+.why{min-height:66px;font-size:14.5px;color:var(--muted)}
+.why b{color:var(--text)}
+.two{display:flex;gap:10px}.two button{flex:1}
+.score{font-family:var(--head);color:var(--muted);letter-spacing:.08em}
+.wedges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.w{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;transition:.4s}
+.w.top{border-color:var(--lane);box-shadow:0 0 0 1px var(--lane)}
+.w input[type=text]{width:100%;background:none;border:0;border-bottom:1px dashed var(--line);font-family:var(--head);font-size:17px;padding:2px 0}
+.w svg{width:100%;height:110px;display:block}
+.w label{display:grid;grid-template-columns:14px 1fr 14px;gap:6px;font-size:12px;align-items:center;color:var(--muted)}
+.w input[type=range]{width:100%;accent-color:var(--lane)}
+.w polygon.v{transition:all .4s}
+.rank{position:relative;height:108px;margin-top:6px}
+.rk{position:absolute;left:0;right:0;height:32px;display:flex;align-items:center;gap:10px;transition:transform .5s cubic-bezier(.3,1.3,.5,1);font-size:14.5px}
+.rk i{font-style:normal;width:26px}
+.rk span{flex:none;width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk div{flex:1;height:10px;background:var(--line);border-radius:9px;overflow:hidden}
+.rk div b{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--pink),var(--lane));transition:width .5s}
+
+/* lenses */
+.lens{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.lens button{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 6px;font-family:var(--head);font-size:15px;transition:.25s}
+.lens button b{display:block;font-size:24px}
+.lens button.on,.lens button:hover{border-color:var(--lane);transform:translateY(-3px)}
+.lq{margin:14px 0 0;min-height:76px}
+.rub input{width:100%;accent-color:var(--lane)}
+.rl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.ro{display:flex;gap:16px;align-items:center;margin-top:8px}
+.ro>b{font-family:var(--head);font-size:56px;color:var(--yellow);width:50px;text-align:center}
+
+/* gate */
+.gate{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gate button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 16px;text-align:left;transition:.3s}
+.gate i{font-style:normal;display:grid;place-items:center;width:56px;height:56px;border-radius:10px;background:var(--c);color:#0c0d10;font-size:30px;font-weight:900;transition:transform .5s cubic-bezier(.3,1.5,.5,1);margin-bottom:10px}
+.gate b{font-family:var(--head);font-size:24px;text-transform:uppercase;display:block}
+.gate span{display:block;color:var(--muted);font-size:14px;max-height:0;opacity:0;transition:.4s}
+.gate button.on{border-color:var(--c);box-shadow:0 14px 34px color-mix(in srgb,var(--c) 26%,transparent)}
+.gate button.on span{max-height:120px;opacity:1;margin-top:6px}
+.gate button.on i{transform:rotate(-8deg) scale(1.15)}
+.ladder{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.rung{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;transition:.3s;border-bottom:4px solid var(--teal)}
+.rung:hover{transform:translateY(-5px)}
+.rung b{display:block;font-family:var(--head);font-size:17px}.rung small{color:var(--muted)}
+
+/* plates */
+.plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.plate{perspective:900px;height:118px;background:none;border:0;padding:0}
+.plate>div{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.3,1.3,.5,1);transform-style:preserve-3d}
+.plate.on>div{transform:rotateX(180deg)}
+.pf{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:grid;place-items:center;padding:12px;text-align:center}
+.pf.a{background:#f4f1e6;color:#15171c;border:3px solid #15171c;box-shadow:inset 0 0 0 3px #f4f1e6,inset 0 0 0 5px #b9b5a6;font-family:var(--head);font-size:25px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pf.a small{display:block;font-size:10px;letter-spacing:.24em;color:#6a3fd8}
+.pf.b{background:var(--sign);color:#fff;border:3px solid #fff;transform:rotateX(180deg);font-size:13.5px;line-height:1.35}
+
+.repo{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.fold{display:block;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;transition:.25s}
+.fold:hover{transform:translateY(-4px);border-color:var(--lane)}
+.fold code{color:var(--yellow);font-size:12.5px}.fold b{display:block;margin:5px 0 2px}.fold small{color:var(--muted)}
+.people{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;margin-top:14px}
+.people img{height:140px;border-radius:12px;border:1px solid var(--line);cursor:zoom-in;flex:none;background:#fff;transition:transform .25s}
+.people img:hover{transform:scale(1.05) rotate(1deg)}
+#lb{position:fixed;inset:0;background:rgba(4,5,8,.9);display:none;place-items:center;z-index:99;cursor:zoom-out;padding:20px}
+#lb.on{display:grid}#lb img{max-width:100%;max-height:100%;border-radius:12px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.rule{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:14px}
+.rule b{display:block;font-family:var(--head);font-size:17px}.rule span{color:var(--muted);font-size:14px}
+footer{padding:36px 0 60px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);position:relative;z-index:2}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:10px;transition:.4s;z-index:95;font-size:14px}
+#toast.on{transform:translate(-50%,0)}
+.conf{position:fixed;width:9px;height:14px;z-index:98;pointer-events:none;top:0;left:0}
+
+/* ---- v3: colour and energy ---- */
+body{background:radial-gradient(900px 520px at 105% 18%,color-mix(in srgb,var(--pink) 16%,transparent),transparent 70%),radial-gradient(820px 520px at -8% 48%,color-mix(in srgb,var(--purple) 15%,transparent),transparent 70%),radial-gradient(900px 600px at 100% 82%,color-mix(in srgb,var(--lane) 22%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+header{color:#fff;background:#3a1c9c}
+header .lede{color:#fff;opacity:1;text-shadow:0 2px 14px rgba(40,10,90,.55)}
+header .kick{color:var(--lane)}header .hint{color:rgba(255,255,255,.75)}
+h1{text-shadow:0 6px 30px rgba(40,10,90,.5)}h1 em{color:var(--lane);text-shadow:0 0 40px rgba(255,194,26,.6)}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{background:linear-gradient(95deg,var(--lane),#ff8a3d);color:#1f1147;font-weight:700;box-shadow:0 8px 22px rgba(255,138,61,.35)}
+.btn.o{background:rgba(255,255,255,.14);color:inherit;border:1.5px solid currentColor;box-shadow:none;backdrop-filter:blur(4px)}
+.panel .btn.o,.game .btn.o{background:var(--card2);border-color:var(--line)}
+h2{background:linear-gradient(95deg,var(--purple),var(--pink) 55%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.sub{display:block}
+.eye{color:var(--pink)}
+.ticker{background:var(--lane);color:#1f1147;transform:rotate(-1.2deg);margin:54px -20px 0;overflow:hidden;font-family:var(--head);font-size:20px;letter-spacing:.14em;font-weight:700;padding:11px 0;position:relative;z-index:2;box-shadow:0 10px 30px rgba(255,194,26,.35)}
+.ticker div{display:flex;gap:26px;width:max-content;animation:tick 60s linear infinite}
+.ticker:hover div{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.band{background:linear-gradient(120deg,#4a1fd6,#b0249a 55%,#ff6a3d);color:#fff;border-radius:34px;padding:44px clamp(22px,5vw,56px);position:relative;overflow:hidden;box-shadow:0 30px 70px rgba(91,43,255,.35)}
+.band:before,.band:after{content:"";position:absolute;border-radius:50%;filter:blur(8px);opacity:.5;animation:float 9s ease-in-out infinite alternate}
+.band:before{width:320px;height:320px;right:-90px;top:-110px;background:#ffc21a}
+.band:after{width:240px;height:240px;left:38%;bottom:-150px;background:#2ee6c5;animation-delay:-4s}
+@keyframes float{to{transform:translate(-30px,26px) scale(1.15)}}
+.band>*{position:relative;z-index:1}
+.band .eye{color:#ffc21a}.band h2{background:none;color:#fff;-webkit-text-fill-color:#fff}
+.band .sub{color:rgba(255,255,255,.9);max-width:760px}
+.big{font-family:var(--head);font-size:clamp(24px,3.6vw,42px);margin:6px 0 14px;text-transform:uppercase;min-height:1.3em}
+#rot{color:#ffc21a;border-right:3px solid #ffc21a;padding-right:6px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{border-color:transparent}}
+.perks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+.perk{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:18px;padding:16px;backdrop-filter:blur(6px);transition:transform .3s,background .3s}
+.perk:hover{transform:translateY(-8px) rotate(-1deg);background:rgba(255,255,255,.24)}
+.perk b{display:block;font-family:var(--head);font-size:20px;margin-bottom:4px}.perk span{font-size:14.5px;opacity:.93}
+.band .btn.o{color:#fff}
+.open{font-family:var(--head);font-size:19px;letter-spacing:.02em;margin:0 0 20px;color:#ffe9a8}
+.joinrow{display:grid;grid-template-columns:1fr 1.5fr;gap:26px;margin-top:26px;align-items:start}
+.jl h3{font-size:30px;text-transform:uppercase;margin-bottom:8px}
+.jl p{margin:0 0 12px;opacity:.95}.jl a:not(.btn){color:#ffc21a;font-weight:700;word-break:break-all}
+.jform{background:rgba(255,255,255,.96);color:#1f1147;border-radius:22px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;box-shadow:0 20px 50px rgba(30,10,80,.35)}
+.jform label{font-family:var(--head);font-size:13px;letter-spacing:.1em;text-transform:uppercase;display:flex;flex-direction:column;gap:5px}
+.jform label i{text-transform:none;letter-spacing:0;font-weight:400;opacity:.7}
+.jform .full{grid-column:1/-1}
+.jform input,.jform select,.jform textarea{font:15px/1.4 "Segoe UI",system-ui,sans-serif;color:#1f1147;background:#fff;border:2px solid #e3d6f7;border-radius:12px;padding:10px 12px;width:100%;transition:border-color .2s,box-shadow .2s;resize:vertical}
+.jform input:focus,.jform select:focus,.jform textarea:focus{outline:0;border-color:#5b2bff;box-shadow:0 0 0 4px rgba(91,43,255,.18)}
+.jact{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#jmsg{font-size:14px;flex:1;min-width:200px}#jmsg.err{color:#d92d20;font-weight:700}
+@media(max-width:900px){.joinrow{grid-template-columns:1fr}}
+@media(max-width:540px){.jform{grid-template-columns:1fr}}
+.step:nth-child(1){--k:var(--purple)}.step:nth-child(2){--k:var(--pink)}.step:nth-child(3){--k:var(--orange)}.step:nth-child(4){--k:var(--teal)}
+.step{border-top:6px solid var(--k)}.step .mile{background:var(--k);outline-color:var(--k);color:#fff}
+[data-theme="dark"] .step .mile{color:#150a33}
+.tile{background:linear-gradient(160deg,var(--card) 40%,color-mix(in srgb,var(--p) 13%,var(--card)))}
+.col{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,var(--card)),var(--card) 60%)}
+.col h3 b{color:#1f1147}
+.cluster{border-color:color-mix(in srgb,var(--purple) 30%,var(--line))}
+.rung:nth-child(1){border-bottom-color:var(--purple)}.rung:nth-child(2){border-bottom-color:var(--pink)}.rung:nth-child(3){border-bottom-color:var(--orange)}.rung:nth-child(4){border-bottom-color:var(--teal)}
+.lens button.on,.lens button:hover{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 10%,var(--card2))}
+.seg button.on{background:linear-gradient(95deg,var(--lane),#ff8a3d);color:#1f1147}
+@media(max-width:900px){.perks{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.perks{grid-template-columns:1fr}}
+@media(max-width:900px){.cluster{grid-template-columns:1fr 1fr;border-radius:24px}.g{width:auto;max-width:180px;margin:0 auto}.exit{grid-column:1/-1}.kan,.play{grid-template-columns:1fr}.steps,.gate{grid-template-columns:1fr 1fr}.lens{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:540px){.steps,.gate,.wedges{grid-template-columns:1fr}.logo span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="beam"></div><div id="bar"></div>
+<nav><div class="wrap">
+  <div class="logo"><i></i><span>PIT · Year 1</span> <span class="ver">v5</span></div>
+  <div class="links" id="links"><a href="#join">Join</a><a href="#board">Pit board</a><a href="#what">What is PIT</a><a href="#journey">Road map</a><a href="#deliverables">Deliverables</a><a href="#play">Test track</a><a href="#score">Scoring</a><a href="#gate">Gate 1</a><a href="#glossary">Plates</a><a href="#rules">Rules</a></div>
+  <button class="hl" id="theme" aria-label="Switch light or dark theme">🌗 Day / Night</button>
+</div></nav>
+
+<header>
+  <canvas id="road" aria-hidden="true"></canvas>
+  <div class="wrap"><div class="hero">
+    <div class="kick">WMU EcoCAR · Product Innovation Track</div>
+    <h1>Start something <em>that moves.</em></h1>
+    <p class="lede">We're a startup inside EcoCAR. We hunt for a real problem in software-defined vehicles, talk to the engineers who live with it, and build the case for a product worth founding. Nobody hands us the idea.</p>
+    <div class="cta"><a class="btn" href="#join">Become a founder</a><a class="btn o" href="#board">See the road ahead</a></div>
+    <p class="hint">Move your mouse to steer. Scroll to accelerate.</p>
+  </div></div>
+</header>
+
+<div class="wrap"><div class="cluster" id="cluster">
+  <div class="g"><svg viewBox="0 0 180 150" id="g1"></svg><small>Checklist</small></div>
+  <div class="g"><svg viewBox="0 0 180 150" id="g2"></svg><small>Delivered</small></div>
+  <button class="exit" id="exit"></button>
+</div></div>
+
+<div class="ticker" aria-hidden="true"><div><span>TALK TO HUMANS</span><span>✦</span><span>TEST, DON'T GUESS</span><span>✦</span><span>FIND THE WEDGE</span><span>✦</span><span>EVIDENCE OVER OPINION</span><span>✦</span><span>BUILD WHAT MATTERS</span><span>✦</span><span>THINK LIKE A FOUNDER</span><span>✦</span><span>TALK TO HUMANS</span><span>✦</span><span>TEST, DON'T GUESS</span><span>✦</span><span>FIND THE WEDGE</span><span>✦</span><span>EVIDENCE OVER OPINION</span><span>✦</span><span>BUILD WHAT MATTERS</span><span>✦</span><span>THINK LIKE A FOUNDER</span><span>✦</span><span>TALK TO HUMANS</span><span>✦</span><span>TEST, DON'T GUESS</span><span>✦</span><span>FIND THE WEDGE</span><span>✦</span><span>EVIDENCE OVER OPINION</span><span>✦</span><span>BUILD WHAT MATTERS</span><span>✦</span><span>THINK LIKE A FOUNDER</span><span>✦</span><span>TALK TO HUMANS</span><span>✦</span><span>TEST, DON'T GUESS</span><span>✦</span><span>FIND THE WEDGE</span><span>✦</span><span>EVIDENCE OVER OPINION</span><span>✦</span><span>BUILD WHAT MATTERS</span><span>✦</span><span>THINK LIKE A FOUNDER</span><span>✦</span></div></div>
+
+<section id="join"><div class="wrap"><div class="band rv">
+  <div class="eye">Founders wanted</div>
+  <h2>This could be your startup</h2>
+  <p class="big">PIT needs <span id="rot">engineers</span></p>
+  <p class="sub">Most student projects start with an assignment. Ours starts with a blank page and a question: what is broken in the way cars become software, and could we be the ones to fix it? The track rewards teams whose members see the same problem differently.</p>
+  <p class="open">✦ Open to everyone. No required major, year or experience: if you are curious or passionate about this, you belong here.</p>
+  <div class="perks">
+    <div class="perk"><b>🎙️ Real conversations</b><span>8–10 interviews with people at OEMs, Tier 1 suppliers and fleet operators. Every one is a new industry contact.</span></div>
+    <div class="perk"><b>🧠 Founder skills</b><span>Customer discovery, business models, market sizing and pitching, built next to real engineering.</span></div>
+    <div class="perk"><b>🎤 A real stage</b><span>Defend a go / no-go call live in front of organizers and industry mentors at the Competition Finale.</span></div>
+    <div class="perk"><b>🚀 A real shot</b><span>Per the program, wedges validated this year may become Year 2–4 ventures with commercial potential.</span></div>
+  </div>
+  <div class="joinrow">
+    <div class="jl">
+      <h3>Raise your hand</h3>
+      <p>Fill this in and it drafts an email to the PIT lead from your own mail app. Nothing is stored on this page.</p>
+      <p>Prefer to write directly?<br><a id="jmail" href="#"></a></p>
+      <a class="btn o" href="#what">How PIT works</a>
+    </div>
+    <form id="jform" class="jform" novalidate>
+      <label>Name<input name="name" required autocomplete="name" placeholder="Your name"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@wmich.edu"></label>
+      <label>Year<select name="year" required><option value="">Choose…</option><option>First-year</option><option>Sophomore</option><option>Junior</option><option>Senior</option><option>Graduate student</option><option>Other</option></select></label>
+      <label>Major<input name="major" required placeholder="e.g. Mechanical Engineering, Marketing"></label>
+      <label class="full">What draws you to PIT? <i>(optional)</i><textarea name="why" rows="2" placeholder="One line is plenty"></textarea></label>
+      <div class="full jact"><button class="btn" type="submit">Count me in →</button><span id="jmsg" role="status"></span></div>
+    </form>
+  </div>
+</div></div></section>
+
+<section id="board"><div class="wrap">
+  <div class="rv"><div class="eye">Pit board</div><h2>Where everything stands</h2>
+  <p class="sub">Drag a deliverable between lanes, or use the arrows. Click a name for its checklist. Saved in this browser only.</p></div>
+  <div class="kan rv" id="kan"></div>
+</div></section>
+
+<section id="what"><div class="wrap">
+  <div class="rv"><div class="eye">PIT in 60 seconds</div><h2>From hunch to venture</h2>
+  <p class="sub">Year 1 grades the quality of our innovation process, not whether a product ends up on the car. Hypotheses are testable claims, not conclusions.</p></div>
+  <div class="steps">
+    <div class="step rv"><span class="mile">MILE 1</span><h3>Map the industry</h3><p>Who plays where in the software-defined vehicle (SDV) world, and how value flows between OEMs, suppliers, fleets and drivers.</p></div>
+    <div class="step rv"><span class="mile">MILE 2</span><h3>Pick a wedge</h3><p>Write 2–3 wedge hypotheses: a specific engineering problem, who has it, and the benefit of solving it.</p></div>
+    <div class="step rv"><span class="mile">MILE 3</span><h3>Talk to humans</h3><p>Run 8–10 unbiased interviews about what people actually do today, and let the evidence reshape the idea.</p></div>
+    <div class="step rv"><span class="mile">MILE 4</span><h3>Decide at Gate 1</h3><p>Recommend Proceed, Pivot, Narrow or Stop in a 1–2 page brief, then defend it live at the Competition Finale.</p></div>
+  </div>
+</div></section>
+
+<section id="journey"><div class="wrap">
+  <div class="rv"><div class="eye">Road map</div><h2>Drive the year</h2><p class="sub">Click a stop and the car will take you there. Studio 1 builds understanding; Studio 2 tests it with real people.</p></div>
+  <div class="panel rv">
+    <div class="mapscroll"><svg id="map" viewBox="0 0 1000 400" role="group" aria-label="Year 1 road map"></svg></div>
+    <button class="ay" id="ayb">🧭 <b>Scenic route, all year · B-7 Open Exploration</b>: team identity deck and a living board of problem spaces</button>
+    <div id="det"></div>
+  </div>
+</div></section>
+
+<section id="deliverables"><div class="wrap">
+  <div class="rv"><div class="eye">Deliverables</div><h2>Seven things to turn in</h2><p class="sub">Each tile opens a side panel with format rules, file names and a checklist. Press <b>/</b> to search.</p></div>
+  <div class="tools rv"><div class="seg" id="seg"><button class="on" data-f="all">All</button><button data-f="s1">Studio 1</button><button data-f="s2">Studio 2</button><button data-f="ay">All year</button></div>
+  <input id="q" type="search" placeholder="Search: interview, PDF, Gate 1, SWOT…" aria-label="Search deliverables"></div>
+  <div class="tiles" id="tiles"></div>
+</div></section>
+
+<section id="play"><div class="wrap">
+  <div class="rv"><div class="eye">Test track</div><h2>Learn it by playing</h2><p class="sub">Two toys that teach the two skills Studio 2 leans on hardest: asking good questions and ranking wedges.</p></div>
+  <div class="play">
+    <div class="panel game rv"><h3 style="font-size:24px;text-transform:uppercase">Does it pass the Mom Test?</h3>
+      <div class="score" id="gsc"></div><div class="qcard" id="qc"></div><div class="why" id="why"></div>
+      <div class="two" id="gbtn"><button class="btn o" data-a="0">👎 Fails</button><button class="btn" data-a="1">👍 Passes</button></div></div>
+    <div class="panel rv"><h3 style="font-size:24px;text-transform:uppercase">DFV force-ranker</h3>
+      <p style="color:var(--muted);margin:6px 0 0;font-size:14.5px">Name three wedges, slide Desirability, Feasibility and Viability, and watch them fight for first. A practice toy: our real scale is team-designed and scored from evidence.</p>
+      <div class="wedges" id="wedges"></div><div class="rank" id="rank"></div><div class="why" id="dfvmsg" style="min-height:24px"></div></div>
+  </div>
+</div></section>
+
+<section id="score"><div class="wrap">
+  <div class="rv"><div class="eye">How it's judged</div><h2>Six lenses, one 0–6 scale</h2><p class="sub">Questions are from the Studio 1 scorecard. Slide to see what each score looks like.</p></div>
+  <div class="panel rv"><div class="lens" id="lens"></div><p class="lq" id="lq"></p>
+    <div class="rub"><input type="range" min="0" max="6" value="4" id="rub" aria-label="Rubric score"><div class="rl"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+    <div class="ro"><b id="rn"></b><div><strong id="rt"></strong><div id="rd" style="color:var(--muted);font-size:15px"></div></div></div></div></div>
+</div></section>
+
+<section id="gate"><div class="wrap">
+  <div class="rv"><div class="eye">Gate 1</div><h2>Pick a lane</h2><p class="sub">The Gate 1 brief is our argument, not a summary. Every claim must trace back to evidence in the portfolio.</p></div>
+  <div class="gate rv" id="gateb"></div>
+  <div class="rv" style="margin-top:40px"><h3 style="font-size:24px;text-transform:uppercase">The commitment ladder</h3><p class="sub" style="margin:6px 0 0">Every contact in the outreach tracker sits on one rung. At least half of our outreach must come from our own effort, not warm handoffs.</p></div>
+  <div class="ladder rv"><div class="rung"><b>Target</b><small>Identified, not yet contacted</small></div><div class="rung"><b>Contacted</b><small>Outreach sent</small></div><div class="rung"><b>Discovery held</b><small>Interview completed</small></div><div class="rung"><b>Commitment secured</b><small>They offered time, reputation or money</small></div><div class="rung" style="border-bottom-color:var(--red)"><b>Dead</b><small>Unresponsive or disqualified</small></div></div>
+</div></section>
+
+<section id="glossary"><div class="wrap">
+  <div class="rv"><div class="eye">Decoder plates</div><h2>Jargon, flipped</h2><p class="sub">Tap a plate to flip it.</p></div>
+  <div class="plates rv" id="plates"></div>
+</div></section>
+
+<section id="rules"><div class="wrap">
+  <div class="rv"><div class="eye">Ground rules</div><h2>Rules of the road</h2>
+  <div class="rules">
+    <div class="rule" style="--c:var(--red)"><b>No OEM-sensitive data</b><span>Not permitted in any PIT deliverable.</span></div>
+    <div class="rule" style="--c:var(--lane)"><b>ZIP files are prohibited</b><span>Submit the named file types only.</span></div>
+    <div class="rule" style="--c:var(--teal)"><b>Keep portfolio links open</b><span>Organizers and faculty need access through the Competition Finale.</span></div>
+    <div class="rule" style="--c:var(--blue)"><b>Questions</b><span>Email the organizer on the Team Dashboard: name the requirement and say if you want a clarification or a change.</span></div>
+  </div></div>
+</div></section>
+
+<footer><div class="wrap"><b>WMU EcoCAR · Product Innovation Track.</b> Built from <em>EIC Y1 – General Deliverable Requirements, Rev 7</em> (Nov 20, 2026), the PIT Deliverables Webinar and the Studio 1 scorecard. Due dates and points live on the EcoCAR Team Dashboard. Requirements content © U.S. DOE AVTC, managed by Argonne National Laboratory; for EcoCAR program use only.</div></footer>
+
+<div id="veil"></div><aside id="drawer" aria-label="Deliverable details" aria-hidden="true"></aside>
+<div id="lb"><img alt=""></div><div id="toast"></div>
+
+<script>
+/* ============ EDIT ME: due dates (YYYY-MM-DD) from the Team Dashboard ============ */
+const DATES = {
+  b2:{due:null}, // Studio 1 portfolio
+  b1:{due:null, text:'Window was Nov 4–20, 2026'}, // Check-In 1
+  b3:{due:null}, // Reflection 1
+  b4:{due:null}, // Check-In 2
+  b5:{due:null}, // Reflection 2
+  b6:{due:null}, // Studio 2 + Gate 1 brief + presentation
+  b7:{due:null, text:'Assessed at Competition'}
+};
+const TEAM = 'WMU';
+/* ============ EDIT ME: who receives the interest form ============ */
+const JOIN = {email:'menuka.ghalan@wmich.edu', name:'Menuka Ghalan'};
+/* ============ Deliverables (Rev 7) ============ */
+const D = [
+ {id:'b2',code:'B-2',ph:'s1',ico:'🗺️',short:'Studio 1',title:'Studio 1: SDV Business Understanding & Wedge Hypotheses',one:'Map the SDV industry and write 2–3 wedge hypotheses.',
+  sum:'Learn how the software-defined vehicle industry works, then write 2–3 wedge hypotheses to test.',
+  turn:['A link to the shared portfolio workspace. No extra slides or documents.'],
+  spec:[['Format','Link to portfolio workspace'],['Limits','None'],['OEM data','Not permitted']],
+  chk:['Executive summary','Ecosystem diagram: actor types and how they give each other value','Value chain map across SDV layers (compute, OTA, platforms, ADAS, telematics, cybersecurity, data)','For each stage: successful performers + KPIs, moats, growth drivers, low-competition spots, engineering pain points','Two Business Model Canvases for companies at different value-chain stages, sources cited','Notes from 2–3 light exploratory SME interviews linked (encouraged)','Feasibility screen: where our technical skills create an edge','Engineering stakeholders and personas defined','2–3 engineering-based wedge hypotheses with early TAM/SAM, value props, technical assumptions, pain point','A specific Studio 2 validation plan for each wedge','Hypothesis & Assumptions Registry linked from the wedges'],
+  note:'Reviewers read the portfolio without us there to explain it. Clear headings, labelled diagrams.'},
+ {id:'b1',code:'B-1',ph:'s1',ico:'💬',short:'Check-In 1',title:'Studio 1 Check-In: Business Portfolio Review',one:'30-minute live coaching on the portfolio in progress.',
+  sum:'A 30-minute live coaching session on the portfolio as it stands, mid-Studio 1. Formative, not a finished product.',
+  turn:['The same portfolio link','A 30-minute live session with organizers and assigned faculty'],
+  spec:[['Format','Live review, 30 minutes'],['Suggested split','10 min value chain + canvases · 10 min wedges (incl. weakest) · 5 min outreach list · 5 min Q&A'],['OEM data','Not permitted']],
+  chk:['Value chain analysis and sample BMCs readable without narration','Candidate wedge hypotheses with rationale','Named which wedge feels weakest','Studio 2 outreach pipeline status: contacts identified, channels planned','Target stakeholders match our engineering personas'],},
+ {id:'b3',code:'B-3',ph:'s1',ico:'🪞',short:'Reflection 1',title:'Reflection 1: Studio 1',one:'1–2 page look-back: what we believed, what changed, what next.',
+  sum:'A short team look-back: what we believed, what changed, and what to learn next. What happened → So what → Now what.',
+  turn:['One Word document, submitted once per team'],
+  spec:[['Format','Word doc'],['Length','1–2 pages'],['File name','EIC Y1 – Submission Name – '+TEAM]],
+  chk:['Least-certain wedge hypothesis: the problem, who has it, benefit of solving it','How our thinking changed, including surprises and what was wrong','Where teammates with different backgrounds saw it differently','Key assumptions and the evidence that would change our mind','Who or what could provide evidence, and the lowest-cost first test per assumption','Each item backed by a specific example'],
+  note:'Brief and specific. Not a recap of the portfolio; it may reference the Registry. Replaces the old Micro-Learning 1.'},
+ {id:'b4',code:'B-4',ph:'s2',ico:'🧑‍🏫',short:'Check-In 2',title:'Studio 2 Check-In: Customer / Business Portfolio Review',one:'Midpoint coaching on interviews and the business case.',
+  sum:'A 30-minute midpoint coaching session on our interviews and business case so far.',
+  turn:['A shared link to the Customer Discovery and Business portfolios'],
+  spec:[['Format','Shared link + 30-minute live session'],['OEM data','Not permitted'],['Not expected yet',"Full TAM/SAM/TOM sizing and Porter's Five Forces"]],
+  chk:['CRM outreach tracker: personas, sourcing methods, commitment-ladder stages','At least half of outreach from our own independent effort','Interview guide asks about past behavior, not hypotheticals','Logs show a mix of roles: buyer, day-to-day user, technical evaluator','At least a couple of interviews done; can explain why the mix is on track','Register updated: which assumptions held, weakened, or were dropped','BMC updated with what customers told us','DFV scales defined and in-progress scores for 3 wedges','Current wedge classification (license-to or sell-to) with reasoning','History stays visible, not erased and replaced']},
+ {id:'b5',code:'B-5',ph:'s2',ico:'📝',short:'Reflection 2',title:'Reflection 2: Studio 2',one:'Team reflection on what interviewees told us. Details pending.',
+  sum:'A short team reflection on Studio 2 interviews. Rev 7 says full content comes in a future release; the prompts below are the preview from the Deliverables Webinar.',
+  turn:['A short team reflection (format to be confirmed)'],
+  spec:[['Status','Requirements not yet released in Rev 7']],
+  chk:['The people and their situation (role only), their workaround today','Evidence for and against our assumptions','One moment that changed our thinking','What we changed because of what we heard','Updated learning plan: answered, still open, next low-cost tests','Protecting interviewees: consent, no identifying details, no OEM-sensitive info'],
+  note:'Preview only. Check the next requirements revision before starting.'},
+ {id:'b6',code:'B-6',ph:'s2',ico:'🚦',short:'Studio 2 + Gate 1',title:'Studio 2: Customer Discovery & Wedge Validation',one:'8–10 interviews, DFV ranking, Gate 1 brief and live defense.',
+  sum:'Take the wedges into the field, run 8–10 interviews, rank three wedges on Desirability / Feasibility / Viability, and defend a Gate 1 recommendation live at the Competition Finale.',
+  turn:['Shared link to Customer Discovery & Business portfolios','Gate 1 Recommendation Brief (PDF, 1–2 pages)','Year 1 presentation (PPT): 30 minutes + 10 minutes Q&A'],
+  spec:[['Gate 1 brief','PDF · 1–2 pages · 50 MB max'],['Brief file name','EIC Y1 - Gate 1 Recommendation - '+TEAM+'.pdf'],['Presentation','PPTX · 30 min + 10 min Q&A · 100 MB max'],['Deck file name','EIC Y1 - PIT Y1 Presentation - '+TEAM+'.pptx'],['OEM data','Not permitted']],
+  chk:['At least three candidate wedges pursued','Assumptions & Hypothesis Register with columns: Hypothesis, Type (D/F/V), Importance, Confidence, Pass/Fail Criteria, Direction, Source/Evidence, Revisit Trigger','Outreach tracker with columns: Contact & Company, Persona/Role, Sourcing Method, Pipeline Stage, Last Touch, Next Action','8–10 completed interviews (the webinar says aim for 30+)','Interview guide that follows The Mom Test','Discovery logs: name, company, persona, date, verbatim quotes, current solution, core insight','Living BMC where every shift traces to the evidence log','BMC compared against closest competitor or a Studio 1 company','Competitor SWOT and a "how to attack" approach','DFV: team-designed scale, scores for 3 wedges, shifts over time, forced ranking',"Gate 1 brief: initial wedges, evidence review, TAM/SAM/TOM, Porter's Five Forces, the decision",'Presentation built and rehearsed'],
+  note:'Keep the portfolio link open through the Competition Finale. Hosting and data-handling rules will be confirmed by organizers before the due date.'},
+ {id:'b7',code:'B-7',ph:'ay',ico:'🧭',short:'Open Exploration',title:'Open Exploration: Problem Space Portfolio',one:'5-slide identity deck plus a living board of problem spaces.',
+  sum:'Know who our team is, then keep a living board of problem spaces we are curious about. Scored 40% deck, 60% board.',
+  turn:['Submission 1: 5-slide Team Identity & Network Map deck (.pptx)','Submission 2: link to a shared digital board (platform to be announced)'],
+  spec:[['Deck','PPTX · 5 slides · 100 MB max'],['Deck file name','[TeamName]_IdentityMap_v1'],['Board','Up to 10 problem spaces, shared with all 20 teams'],['Scoring','Team Identity & Network Map 40% · Virtual Portfolio 60%'],['OEM data','Not permitted']],
+  chk:['Slide 1 · Team charter: agreements, goals, roles, how decisions are made','Slide 2 · Identity: name, logo, colour palette, one-sentence mission','Slide 3 · Network map: node-and-spoke, experts, lead users, warm-intro paths','Slide 4 · Team SWOT','Slide 5 · The "unfair advantage" synthesis','Up to 10 problem-space cards, each with User, Context, Pain point','Problem spaces align with the Team SWOT','Board kept updated through the year'],
+  note:'Breadth over depth: keep each card light. The final state at Competition is the assessed snapshot.'}
+];
+const FIN={id:'fin',ico:'🏁',short:'Finale',title:'Competition Finale: live defense',sum:'We present the Year 1 PIT story and defend the Gate 1 recommendation to organizers and industry mentors: 30 minutes plus 10 minutes of Q&A.'};
+const ROUTE=['b2','b1','b3','b4','b5','b6','fin'];
+const PH={s1:'Studio 1',s2:'Studio 2',ay:'All year'},PC={s1:'var(--purple)',s2:'var(--pink)',ay:'var(--teal)'};
+const SL=['To do','In progress','Done'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const byId=id=>id==='fin'?FIN:D.find(d=>d.id===id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('pit:'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('pit:'+k,JSON.stringify(v))}catch(e){}}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ticks=store.get('ticks',{}),stat=store.get('status',{});
+const prog=d=>d.chk.filter((_,i)=>ticks[d.id+':'+i]).length/d.chk.length;
+const root=document.documentElement;
+root.dataset.theme=store.get('theme3','light');
+$('#theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';store.set('theme3',root.dataset.theme)};
+
+function when(id,plain){const c=DATES[id]||{};
+  if(c.due){const d=new Date(c.due+'T23:59:59'),n=Math.ceil((d-new Date())/864e5),f=d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    return n<0?f+' · passed':f+' · '+(n===0?'today':n+'d left')}
+  return c.text||(plain?'Date on Team Dashboard':'Date: Team Dashboard')}
+
+/* ---------- gauges ---------- */
+const ARC='M29.38 125 A70 70 0 1 1 150.62 125',ALEN=293.2;
+function gauge(id){let t='';for(let i=0;i<=10;i++){const a=(150+24*i)*Math.PI/180,r1=i%5?60:55;t+=`<line x1="${90+r1*Math.cos(a)}" y1="${90+r1*Math.sin(a)}" x2="${90+66*Math.cos(a)}" y2="${90+66*Math.sin(a)}" stroke="var(--muted)" stroke-width="${i%5?1:2.5}"/>`}
+  $(id).innerHTML=`<path d="${ARC}" fill="none" stroke="var(--line)" stroke-width="8" stroke-linecap="round"/><path class="arc" d="${ARC}" fill="none" stroke="var(--lane)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ALEN}" stroke-dashoffset="${ALEN}"/>${t}
+  <line class="needle" x1="90" y1="90" x2="146" y2="90" stroke="var(--red)" stroke-width="3.5" stroke-linecap="round" style="transform:rotate(150deg)"/><circle cx="90" cy="90" r="7" fill="var(--text)"/>
+  <text x="90" y="134" text-anchor="middle" fill="var(--text)" font-family="Bahnschrift,Arial Narrow,sans-serif" font-size="24" font-weight="700"></text>`}
+function setG(id,f,txt){const s=$(id);s.querySelector('.needle').style.transform=`rotate(${150+240*f}deg)`;s.querySelector('.arc').style.strokeDashoffset=ALEN*(1-f);s.querySelector('text').textContent=txt}
+gauge('#g1');gauge('#g2');
+
+/* ---------- sync everything ---------- */
+function sync(){
+  const n=D.reduce((a,d)=>a+d.chk.length,0),k=D.reduce((a,d)=>a+d.chk.filter((_,i)=>ticks[d.id+':'+i]).length,0),done=D.filter(d=>stat[d.id]===2).length;
+  setG('#g1',k/n,Math.round(k/n*100)+'%');setG('#g2',done/D.length,done+' / '+D.length);
+  const nx=D.find(d=>(stat[d.id]||0)!==2);
+  $('#exit').innerHTML=nx?`<span>NEXT EXIT ↗</span><b>${nx.code} · ${nx.short}</b><i>${when(nx.id,1)} · ${SL[stat[nx.id]||0]}</i>`:`<span>ROUTE COMPLETE</span><b>🏁 Everything delivered</b><i>See you at the Finale</i>`;
+  $('#exit').onclick=()=>nx&&openD(nx.id);
+  kanban();tiles();
+}
+/* ---------- kanban ---------- */
+const COLS=[['To do','In the garage','var(--pink)'],['In progress','On the road','var(--lane)'],['Done','Crossed the line','var(--teal)']];
+function kanban(){
+  $('#kan').innerHTML=COLS.map((c,s)=>{const items=D.filter(d=>(stat[d.id]||0)===s);
+    return `<div class="col" data-col="${s}" style="--c:${c[2]}"><h3>${c[0]}<b>${items.length}</b></h3><small>${c[1]}</small>${items.map(d=>`
+      <div class="kc" draggable="true" data-id="${d.id}" style="--p:${PC[d.ph]}">
+        <button class="mv" data-mv="-1" ${s===0?'disabled':''} aria-label="Move ${d.short} back">◀</button>
+        <button class="m" data-open="${d.id}"><b>${d.ico} ${d.code} · ${d.short}</b><small>${when(d.id)}</small><div class="mini"><i style="width:${prog(d)*100}%"></i></div></button>
+        <button class="mv" data-mv="1" ${s===2?'disabled':''} aria-label="Move ${d.short} forward">▶</button>
+      </div>`).join('')||'<div class="colempty">Drop one here</div>'}</div>`}).join('')}
+function move(id,s,x,y){if(s<0||s>2||(stat[id]||0)===s)return;stat[id]=s;store.set('status',stat);sync();if(s===2){party(x??innerWidth/2,y??innerHeight/2);toast(byId(id).code+' delivered 🏁')}}
+const kan=$('#kan');let dragId;
+kan.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)return openD(o.dataset.open);const m=e.target.closest('[data-mv]');if(m){const id=m.closest('.kc').dataset.id;move(id,(stat[id]||0)+ +m.dataset.mv,e.clientX,e.clientY)}});
+kan.addEventListener('dragstart',e=>{const c=e.target.closest('.kc');if(!c)return;dragId=c.dataset.id;e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move';setTimeout(()=>c.classList.add('drag'))});
+kan.addEventListener('dragend',()=>$$('.kc.drag,.col.over').forEach(x=>x.classList.remove('drag','over')));
+kan.addEventListener('dragover',e=>{const c=e.target.closest('.col');if(!c)return;e.preventDefault();$$('.col').forEach(x=>x.classList.toggle('over',x===c))});
+kan.addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c||!dragId)return;e.preventDefault();move(dragId,+c.dataset.col,e.clientX,e.clientY);dragId=null});
+
+/* ---------- tiles ---------- */
+let filter='all';
+function tiles(){const q=$('#q').value.trim().toLowerCase();
+  const list=D.filter(d=>(filter==='all'||d.ph===filter)&&(!q||JSON.stringify(d).toLowerCase().includes(q)));
+  $('#tiles').innerHTML=list.map(d=>{const s=stat[d.id]||0;return `<button class="tile" data-open="${d.id}" style="--p:${PC[d.ph]}">
+    <span class="ico">${d.ico}</span><div class="row"><span class="chip" style="--p:${PC[d.ph]}">${d.code}</span><span class="chip">${PH[d.ph]}</span></div>
+    <h3>${d.short}</h3><p>${d.one}</p>
+    <div class="ft"><span class="st" data-s="${s}">● ${SL[s]}</span><span>${when(d.id)}</span></div><div class="mini"><i style="width:${prog(d)*100}%"></i></div></button>`}).join('')||'<div class="empty">Nothing matches. Try another word.</div>'}
+$('#tiles').addEventListener('click',e=>{const t=e.target.closest('[data-open]');if(t)openD(t.dataset.open)});
+if(!calm){$('#tiles').addEventListener('mousemove',e=>{const c=e.target.closest('.tile');$$('.tile').forEach(x=>{if(x!==c)x.style.transform=''});if(!c)return;const r=c.getBoundingClientRect();c.style.transform=`perspective(700px) rotateX(${-((e.clientY-r.top)/r.height-.5)*7}deg) rotateY(${((e.clientX-r.left)/r.width-.5)*8}deg) translateY(-4px)`});
+  $('#tiles').addEventListener('mouseleave',()=>$$('.tile').forEach(x=>x.style.transform=''))}
+$('#seg').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;$$('#seg button').forEach(b=>b.classList.toggle('on',b===e.target));tiles()};
+$('#q').oninput=tiles;
+
+/* ---------- drawer ---------- */
+const drawer=$('#drawer');let lastFocus;
+function openD(id){const d=byId(id);if(!d||!d.chk)return;lastFocus=document.activeElement;const s=stat[id]||0;
+  drawer.innerHTML=`<button class="x" aria-label="Close">✕</button>
+   <span class="chip" style="--p:${PC[d.ph]}">${d.code}</span> <span class="chip">${PH[d.ph]}</span>
+   <h3>${d.ico} ${d.title}</h3><p>${d.sum}</p><p>🗓️ ${when(id,1)}</p>
+   <div class="seg" style="display:inline-flex" id="dst">${SL.map((l,i)=>`<button data-s="${i}" class="${i===s?'on':''}">${l}</button>`).join('')}</div>
+   <h4>You turn in</h4><ul>${d.turn.map(t=>`<li>${t}</li>`).join('')}</ul>
+   <h4>Format rules</h4><dl class="spec">${d.spec.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>
+   <h4>Checklist <span id="dpc" style="color:var(--muted);letter-spacing:0"></span></h4>${d.chk.map((c,i)=>`<label class="chk"><input type="checkbox" data-k="${id}:${i}" ${ticks[id+':'+i]?'checked':''}><span>${c}</span></label>`).join('')}
+   ${d.note?`<div class="note">${d.note}</div>`:''}`;
+  const pc=()=>$('#dpc').textContent='· '+d.chk.filter((_,i)=>ticks[id+':'+i]).length+' of '+d.chk.length;pc();
+  drawer.querySelector('.x').onclick=closeD;
+  $('#dst').onclick=e=>{const v=e.target.dataset.s;if(v===undefined)return;$$('#dst button').forEach(b=>b.classList.toggle('on',b===e.target));move(id,+v,e.clientX,e.clientY)};
+  drawer.onchange=e=>{const k=e.target.dataset.k;if(!k)return;ticks[k]=e.target.checked;store.set('ticks',ticks);pc();sync();if(prog(d)===1){party(innerWidth-270,200);toast('Checklist complete for '+d.code+' 🎉')}};
+  drawer.classList.add('on');$('#veil').classList.add('on');drawer.setAttribute('aria-hidden','false');drawer.scrollTop=0;drawer.querySelector('.x').focus()}
+function closeD(){drawer.classList.remove('on');$('#veil').classList.remove('on');drawer.setAttribute('aria-hidden','true');lastFocus&&lastFocus.focus&&lastFocus.focus()}
+$('#veil').onclick=closeD;
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeD();$('#lb').classList.remove('on')}if(e.key==='/'&&!/INPUT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
+
+/* ---------- road map with car ---------- */
+const map=$('#map'),NS='http://www.w3.org/2000/svg',RD='M50,320 C210,330 200,95 370,95 S520,310 680,285 S830,70 950,90';
+map.innerHTML=`<path d="${RD}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="46" stroke-linecap="round"/><path id="rd" d="${RD}" fill="none" stroke="#2a1458" stroke-width="38" stroke-linecap="round"/>
+ <path id="lanes" d="${RD}" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="14 12"/><g id="stops"></g>
+ <g id="car"><rect x="-17" y="-10" width="34" height="20" rx="7" fill="#a47bff"/><rect x="1" y="-7" width="8" height="14" rx="2" fill="#e9e2ff"/><rect x="-11" y="-7" width="6" height="14" rx="2" fill="#5b3fb0"/><circle cx="16" cy="-6" r="2.4" fill="#ffd23f"/><circle cx="16" cy="6" r="2.4" fill="#ffd23f"/></g>`;
+const rd=$('#rd'),RL=rd.getTotalLength(),at=i=>RL*(.03+.94*i/(ROUTE.length-1));
+ROUTE.forEach((id,i)=>{const d=byId(id),p=rd.getPointAtLength(at(i)),up=i%2,g=document.createElementNS(NS,'g');g.setAttribute('class','stop');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',d.short);g.dataset.id=id;
+  const ly=up?p.y-40:p.y+50;g.innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="17"/><text x="${p.x}" y="${p.y+6}" style="font-size:17px">${d.ico}</text><text x="${p.x}" y="${ly}">${d.short}</text><text class="sm" x="${p.x}" y="${ly+15}">${d.code||'Year-end'}</text>`;
+  g.onclick=()=>go(id);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(id)}};$('#stops').append(g)});
+let carL=0,raf;
+function place(l){const p=rd.getPointAtLength(l),q=rd.getPointAtLength(Math.min(RL,l+2));$('#car').setAttribute('transform',`translate(${p.x},${p.y}) rotate(${Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI})`)}
+function drive(to){cancelAnimationFrame(raf);if(calm){carL=to;return place(to)}const from=carL,t0=performance.now(),dur=500+Math.abs(to-from)*1.6;
+  (function f(t){const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;carL=from+(to-from)*e;place(carL);if(k<1)raf=requestAnimationFrame(f)})(t0)}
+function go(id,quiet){const d=byId(id),i=ROUTE.indexOf(id);$$('.stop').forEach(s=>s.classList.toggle('on',s.dataset.id===id));if(i>=0)drive(at(i));
+  $('#det').innerHTML=`<div class="det"><div><span class="chip" style="--p:${PC[d.ph]||'var(--lane)'}">${d.code||'Finale'}</span><h3 style="margin-top:8px">${d.title}</h3><p>${d.sum}</p></div>${d.chk?`<button class="btn" id="dgo">Open checklist</button>`:''}</div>`;
+  const b=$('#dgo');if(b)b.onclick=()=>openD(id);if(!quiet)store.set('stop2',id)}
+$('#ayb').onclick=()=>go('b7');place(0);
+new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){go(store.get('stop2','b6'),true);o.disconnect()}},{threshold:.3}).observe(map);
+
+/* ---------- Mom Test game ---------- */
+const MQ=[["Would you buy a tool that automates your HIL test setup?",0,"Hypothetical. People are generous about a future that costs them nothing."],["Walk me through the last time a software update broke a test bench.",1,"A specific past event. You get facts, not opinions."],["Do you think our idea is good?",0,"Fishing for compliments. Compliments are not data."],["What are you using today to deal with that?",1,"Reveals the current workaround, which is your real competitor."],["How much would you pay for this?",0,"A made-up number. Ask what the problem already costs them instead."],["What did that problem cost you last time, in hours or dollars?",1,"Past cost is real evidence of how much it matters."],["Wouldn't it be great if validation were faster?",0,"Leading. Nobody says no to that."],["Who else should I talk to about this?",1,"Good closer. An intro is a reputation commitment on the ladder."],["Have you looked for a solution before? What happened?",1,"If they never looked, the problem may not hurt enough to solve."],["Would your team use a dashboard like ours every day?",0,"Asks them to predict their own future behaviour. They can't."]];
+let gi=0,gs=0,gorder=MQ.map((_,i)=>i).sort(()=>Math.random()-.5),glock=false;
+function gshow(){const c=$('#qc');c.className='qcard';c.textContent='“'+MQ[gorder[gi]][0]+'”';$('#why').textContent='Would this question get you honest evidence?';$('#gsc').textContent=`QUESTION ${gi+1} / ${MQ.length} · SCORE ${gs}`;glock=false}
+$('#gbtn').onclick=e=>{const b=e.target.closest('button');if(!b||glock)return;if(gi===-1){gi=0;gs=0;gorder.sort(()=>Math.random()-.5);return gshow()}glock=true;const m=MQ[gorder[gi]],ok=+b.dataset.a===m[1],c=$('#qc');if(ok)gs++;
+  c.classList.add(ok?'ok':'no');$('#why').innerHTML=`<b>${ok?'Correct.':'Not quite.'} It ${m[1]?'passes':'fails'}.</b> ${m[2]}`;
+  setTimeout(()=>{c.classList.add(m[1]?'r':'l');setTimeout(()=>{gi++;if(gi>=MQ.length){c.className='qcard';c.textContent=`${gs} / ${MQ.length}. ${gs>=9?'Interview-ready.':gs>=6?'Solid. One more lap?':'Reread The Mom Test, then go again.'}`;$('#why').innerHTML='<b>Rule of thumb:</b> ask about their life and their past, not your idea and their future.';$('#gsc').textContent='FINISHED · CLICK EITHER BUTTON TO RESTART';if(gs>=9)party(innerWidth/3,innerHeight/2);gi=-1;glock=false}else gshow()},calm?0:420)},calm?1400:1900)};
+gshow();
+
+/* ---------- DFV force-ranker ---------- */
+const W=store.get('dfv',[{n:'Wedge A',v:[4,3,3]},{n:'Wedge B',v:[3,4,2]},{n:'Wedge C',v:[2,3,4]}]);
+const tri=v=>v.map((s,i)=>{const a=(-90+120*i)*Math.PI/180,r=44*s/5;return (60+r*Math.cos(a)).toFixed(1)+','+(58+r*Math.sin(a)).toFixed(1)}).join(' ');
+$('#wedges').innerHTML=W.map((w,i)=>`<div class="w" data-w="${i}"><input type="text" value="${w.n.replace(/"/g,'&quot;')}" maxlength="22" aria-label="Wedge ${i+1} name">
+  <svg viewBox="0 0 120 110"><polygon points="${tri([5,5,5])}" fill="none" stroke="var(--line)"/><polygon points="${tri([3,3,3])}" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/><polygon class="v" points="${tri(w.v)}" fill="color-mix(in srgb,var(--lane) 35%,transparent)" stroke="var(--lane)" stroke-width="2"/>
+  <text x="60" y="9" font-size="9" text-anchor="middle" fill="var(--muted)">D</text><text x="106" y="92" font-size="9" fill="var(--muted)">F</text><text x="8" y="92" font-size="9" fill="var(--muted)">V</text></svg>
+  ${['D','F','V'].map((l,k)=>`<label>${l}<input type="range" min="1" max="5" value="${w.v[k]}" data-k="${k}" aria-label="${['Desirability','Feasibility','Viability'][k]}"><span>${w.v[k]}</span></label>`).join('')}</div>`).join('');
+$('#rank').innerHTML=W.map((_,i)=>`<div class="rk" data-r="${i}"><i></i><span></span><div><b></b></div><em style="font-style:normal;width:44px;text-align:right"></em></div>`).join('');
+function dfv(){const tot=W.map(w=>w.v[0]+w.v[1]+w.v[2]),ord=W.map((_,i)=>i).sort((a,b)=>tot[b]-tot[a]);
+  ord.forEach((wi,pos)=>{const r=$(`.rk[data-r="${wi}"]`);r.style.transform=`translateY(${pos*36}px)`;r.children[0].textContent=['🥇','🥈','🥉'][pos];r.children[1].textContent=W[wi].n;r.querySelector('b').style.width=tot[wi]/15*100+'%';r.children[3].textContent=tot[wi]+'/15';$(`.w[data-w="${wi}"]`).classList.toggle('top',pos===0)});
+  const t=W[ord[0]],lo=t.v.indexOf(Math.min(...t.v)),nm=['Desirability','Feasibility','Viability'][lo];
+  $('#dfvmsg').innerHTML=tot[ord[0]]===tot[ord[1]]?'<b>Tie at the top.</b> A forced ranking has no ties: which piece of evidence breaks it?':`<b>${t.n} leads.</b> Its weakest pillar is ${nm} (${t.v[lo]}/5), so that is the assumption to test next.`;store.set('dfv',W)}
+$('#wedges').addEventListener('input',e=>{const w=W[e.target.closest('.w').dataset.w];if(e.target.type==='text')w.n=e.target.value||'Wedge';else{w.v[e.target.dataset.k]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;e.target.closest('.w').querySelector('.v').setAttribute('points',tri(w.v))}dfv()});dfv();
+
+/* ---------- lenses + rubric ---------- */
+const L=[['💜','Desirability','How effectively does the team state a clear wedge hypothesis (specific problem, named engineering persona, benefit of solving it), grounded in evidence actually gathered from the ecosystem rather than assumed from desk research?'],['🔧','Feasibility',"Are the engineering pain points and bottlenecks in the chosen SDV layers supported by credible technical evidence, and is the team's claimed capability advantage (and its gaps) backed by something verifiable?"],['💰','Viability','Is the account of how value is captured today (incumbent canvases, moats, early TAM/SAM, low-competition space) traceable to credible, cited sources, with the limits of those sources visible?'],['🔬','Process','How deliberately did the team gather and vet evidence, and does the Hypothesis & Assumptions Registry separate verified evidence from open assumptions and set up tests for Studio 2?'],['🌍','Society','Has the team identified who could be helped or harmed (functional safety, cybersecurity, data privacy, access, energy use), tied to a specific layer or wedge, and supported with evidence?'],['📣','Communication','Can a reviewer follow the portfolio without narration? Are diagrams readable and labelled, and is every significant claim traceable to its source?']];
+$('#lens').innerHTML=L.map((l,i)=>`<button data-i="${i}"><b>${l[0]}</b>${l[1]}</button>`).join('');
+const lens=i=>{$$('#lens button').forEach((b,k)=>b.classList.toggle('on',k==i));$('#lq').textContent=L[i][2]};
+$('#lens').onclick=e=>{const b=e.target.closest('button');if(b)lens(b.dataset.i)};lens(0);
+const R=[['Missing',"The section is absent, or it doesn't address the requirement."],['Partially asserted','Between Missing and Asserted.'],['Asserted',"The team states what it believes but doesn't show where the belief came from. Assumptions and findings are indistinguishable."],['Partially sourced','Between Asserted and Sourced.'],['Sourced','Claims are backed by relevant, cited sources, including some direct contact with the ecosystem. The team says plainly what it knows versus what it is still assuming.'],['Partially vetted','Between Sourced and Vetted.'],['Vetted','Evidence is triangulated across independent sources and stress-tested: credibility weighed, conflicting data named, confidence stated, and the team can say what would change its mind.']];
+const rub=()=>{const v=+$('#rub').value;$('#rn').textContent=v;$('#rt').textContent=R[v][0];$('#rd').textContent=R[v][1]};$('#rub').oninput=rub;rub();
+
+/* ---------- gate ---------- */
+const G=[['↑','Proceed','The evidence strongly validates the wedge.','var(--teal)'],['↱','Pivot','The problem exists, but the target market or solution needs a fundamental shift.','var(--lane)'],['⇥','Narrow','The problem is validated, but the scope was too broad. Focus on a tighter niche.','var(--blue)'],['✕','Stop','The evidence invalidates the core assumptions. Abandon the opportunity.','var(--red)']];
+$('#gateb').innerHTML=G.map(g=>`<button style="--c:${g[3]}"><i>${g[0]}</i><b>${g[1]}</b><span>${g[2]}</span></button>`).join('');
+$('#gateb').onclick=e=>{const b=e.target.closest('button');if(b)$$('#gateb button').forEach(x=>x.classList.toggle('on',x===b&&!b.classList.contains('on')))};
+
+/* ---------- plates ---------- */
+const GL=[['SDV','Software-Defined Vehicle','A vehicle whose features are mostly delivered and updated through software rather than fixed hardware.'],['WEDGE','hypothesis','A narrow, testable entry point: a specific problem, who has it, and the benefit of solving it.'],['BMC','Business Model Canvas','A one-page map of how a company creates, delivers and captures value.'],['DFV','Desirability · Feasibility · Viability','Do they want it? Can we build it? Can we make money?'],['TAM·SAM','market sizing','Total market, the part we could serve, and (TOM) the part we could realistically win.'],['MOM TEST','interviewing','Ask about past behaviour and current workarounds, never "would you buy my idea?"'],['GATE 1','year-end decision','Proceed, Pivot, Narrow or Stop, backed by evidence.'],['PERSONA','who we talk to','A specific type of stakeholder, e.g. economic buyer, end user, technical evaluator.'],['V-CHAIN','value chain','Who does what in the industry, in order, and how value passes between them.'],['5 FORCES',"Porter's",'How competitive an industry is: rivals, entrants, substitutes, buyers, suppliers.'],['REGISTRY','hypotheses & assumptions','The living tracker of what we believe, how sure we are, and what would change our mind.'],['LADDER','commitment','How far a contact has moved: target → contacted → interviewed → committed.']];
+$('#plates').innerHTML=GL.map(g=>`<button class="plate" aria-label="${g[0]}: ${g[2]}"><div><div class="pf a"><div><small>${g[1]}</small>${g[0]}</div></div><div class="pf b">${g[2]}</div></div></button>`).join('');
+$('#plates').onclick=e=>{const f=e.target.closest('.plate');if(f)f.classList.toggle('on')};
+
+/* ---------- lightbox ---------- */
+$('#lb').onclick=()=>$('#lb').classList.remove('on');
+
+/* ---------- toast, confetti, reveal, nav ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function party(x,y){if(calm)return;const cs=['#a47bff','#ff6aa9','#ffd23f','#3bd6b4','#62adff'];for(let i=0;i<40;i++){const p=document.createElement('i');p.className='conf';p.style.background=cs[i%5];document.body.append(p);const a=Math.random()*6.28,v=120+Math.random()*240;
+  p.animate([{transform:`translate(${x}px,${y}px) rotate(0)`,opacity:1},{transform:`translate(${x+Math.cos(a)*v}px,${y+Math.sin(a)*v+260}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1100+Math.random()*600,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>p.remove()}}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});
+$$('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+'ms';io.observe(el)});
+const secs=$$('section');let boost=0,lastY=0;
+addEventListener('scroll',()=>{const h=root;$('#bar').style.width=h.scrollTop/(h.scrollHeight-h.clientHeight)*100+'%';boost=Math.min(.09,boost+Math.abs(h.scrollTop-lastY)*.0006);lastY=h.scrollTop;
+  let cur='';secs.forEach(s=>{if(s.getBoundingClientRect().top<innerHeight*.4)cur=s.id});$$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))},{passive:true});
+if(!calm&&matchMedia('(hover:hover)').matches)addEventListener('pointermove',e=>{const b=$('#beam');b.style.opacity=1;b.style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
+
+/* ---------- join: rotating roles + CTA ---------- */
+(function(){const words=['engineers who ask why','business minds','designers','storytellers','data people','healthy skeptics','the curious','you'],el=$('#rot');let w=0,c=0,del=false;
+  if(calm){el.textContent='you';return}
+  (function tick(){const s=words[w];c+=del?-1:1;el.textContent=s.slice(0,c);let t=del?35:70;if(!del&&c===s.length){del=true;t=1500}else if(del&&c===0){del=false;w=(w+1)%words.length;t=250}setTimeout(tick,t)})()})();
+$('#jmail').textContent=JOIN.name+' · '+JOIN.email;$('#jmail').href='mailto:'+JOIN.email+'?subject='+encodeURIComponent('Interested in WMU EcoCAR PIT');
+$('#jform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,msg=$('#jmsg');
+  const bad=[...f.elements].find(el=>el.name&&!el.checkValidity());
+  if(bad){msg.textContent=bad.name==='email'&&bad.value?'That email address looks off.':'Please fill in your '+bad.name+'.';msg.className='err';bad.focus();return}
+  const v=Object.fromEntries(new FormData(f)),body=`Hi ${JOIN.name.split(' ')[0]},
+
+I'm interested in joining the WMU EcoCAR Product Innovation Track.
+
+Name: ${v.name}
+Email: ${v.email}
+Year: ${v.year}
+Major: ${v.major}${v.why.trim()?String.fromCharCode(10)+'What draws me to PIT: '+v.why.trim():''}
+
+Thanks!`;
+  location.href='mailto:'+JOIN.email+'?subject='+encodeURIComponent('PIT interest: '+v.name)+'&body='+encodeURIComponent(body);
+  msg.className='';msg.innerHTML='Your email app should open with a draft. <b>Press send to finish.</b> Nothing opened? Email '+JOIN.email+' directly.';
+  const r=f.getBoundingClientRect();party(r.left+r.width/2,Math.max(80,r.top))});
+
+/* ---------- hero: sunrise drive ---------- */
+(function(){const c=$('#road'),x=c.getContext('2d');let Wd,H,off=0,steer=0,tsteer=0,run=true,stars=[];
+  function size(){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);Wd=r.width;H=r.height;c.width=Wd*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);stars=Array.from({length:80},()=>[Math.random()*Wd,Math.random()*H*.45,Math.random()*1.5+.3])}
+  function draw(){const night=root.dataset.theme==='dark',hy=H*.58;steer+=(tsteer-steer)*.05;const vx=Wd/2+steer*Wd*.2,rw=Wd*.62;
+    let g=x.createLinearGradient(0,0,0,hy);
+    if(night){g.addColorStop(0,'#0b0524');g.addColorStop(.6,'#3b1378');g.addColorStop(1,'#d43d8f')}else{g.addColorStop(0,'#3a1c9c');g.addColorStop(.45,'#b8329f');g.addColorStop(.8,'#ff6a5c');g.addColorStop(1,'#ffc04d')}
+    x.fillStyle=g;x.fillRect(0,0,Wd,hy+1);
+    if(night){x.fillStyle='#fff';for(const s of stars){x.globalAlpha=.35+.5*Math.abs(Math.sin(off*3+s[0]));x.fillRect(s[0],s[1],s[2],s[2])}x.globalAlpha=1}
+    /* sun */
+    const sr=Math.min(Wd,H)*.24,sx=vx+Wd*.16;x.save();x.beginPath();x.rect(0,0,Wd,hy);x.clip();
+    g=x.createRadialGradient(sx,hy,sr*.2,sx,hy,sr*2.4);g.addColorStop(0,'rgba(255,220,120,.75)');g.addColorStop(1,'rgba(255,160,80,0)');x.fillStyle=g;x.fillRect(0,0,Wd,hy);
+    g=x.createLinearGradient(0,hy-sr,0,hy);g.addColorStop(0,'#fff3a6');g.addColorStop(1,night?'#ff5fa2':'#ff8a3d');x.fillStyle=g;x.beginPath();x.arc(sx,hy+sr*.12,sr,0,6.3);x.fill();x.restore();
+    /* ground + moving grid */
+    g=x.createLinearGradient(0,hy,0,H);g.addColorStop(0,night?'#2a0f66':'#5a1fa8');g.addColorStop(1,'#160838');x.fillStyle=g;x.fillRect(0,hy,Wd,H-hy);
+    x.strokeStyle='rgba(255,120,200,.35)';x.lineWidth=1;x.beginPath();
+    for(let k=0;k<12;k++){const z=(k/12+off*.5)%1,y=hy+(H-hy)*Math.pow(z,2.6);x.moveTo(0,y);x.lineTo(Wd,y)}
+    for(let s=-9;s<=9;s++){x.moveTo(vx,hy);x.lineTo(Wd/2+s*Wd*.22,H)}x.stroke();
+    const pt=(p,s)=>[vx+(Wd/2-vx)*p+s*(3+(rw-3)*p),hy+(H-hy)*p];
+    const quad=(p1,p2,s1,s2,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(...pt(p1,s1));x.lineTo(...pt(p1,s2));x.lineTo(...pt(p2,s2));x.lineTo(...pt(p2,s1));x.fill()};
+    quad(0,1,-1,1,'#1c0c45');quad(0,1,-1,-.96,'#fff6ea');quad(0,1,.96,1,'#fff6ea');
+    for(let k=0;k<14;k++){const z=(k/14+off)%1,p1=Math.pow(z,2.6),p2=Math.pow(Math.min(1,z+.032),2.6);quad(p1,p2,-.022,.022,'#ffc21a');
+      for(const s of[-1.14,1.14]){const q=pt(p1,s);x.fillStyle=k%2?'#2ee6c5':'#ff6aa9';x.beginPath();x.arc(q[0],q[1],.6+5.5*p1,0,6.3);x.fill()}}
+    off+=.006+boost;boost*=.94;if(run&&!calm)requestAnimationFrame(draw)}
+  size();draw();addEventListener('resize',()=>{size();if(calm)draw()});
+  addEventListener('pointermove',e=>{tsteer=(e.clientX/innerWidth-.5)*-1.4});
+  new MutationObserver(()=>{if(calm||!run)draw()}).observe(root,{attributes:true});
+  new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!run){run=true;draw()}else run=v}).observe(c)})();
+
+sync();
+</script>
+</body>
+</html>
